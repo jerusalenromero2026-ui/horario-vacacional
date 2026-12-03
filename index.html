@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HORARIO VACACIONAL</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1c2333; --muted:#5b6478;
+    --line:#dfe4ef; --accent:#2456c8; --accent-ink:#ffffff;
+    --math:#e8effe; --math-ink:#1d3fae; --comm:#fdeeda; --comm-ink:#9a5b00;
+    --free:#ffffff; --taken:#eef0f4; --selected:#2456c8;
+    --wa:#25d366; --warn-bg:#fff3cd; --warn-ink:#664d03; --err:#b3261e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--accent);color:var(--accent-ink);padding:22px 16px;text-align:center}
+  header h1{margin:0;font-size:clamp(22px,5vw,34px);letter-spacing:.06em}
+  header p{margin:6px 0 0;opacity:.92;font-size:15px}
+  main{max-width:1020px;margin:0 auto;padding:16px}
+  .warn{display:none;background:var(--warn-bg);color:var(--warn-ink);border:1px solid #ffecb5;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.45}
+  .warn.visible{display:block}
+  .weekbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px}
+  .weekbar button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;font-size:14px;cursor:pointer}
+  .weekbar button:disabled{opacity:.4;cursor:default}
+  .weekbar .label{font-weight:700;text-align:center;font-size:15px}
+  .days{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:760px){.days{grid-template-columns:1fr}}
+  .day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .day h2{margin:0 0 4px;font-size:16px;text-transform:capitalize}
+  .day .date{color:var(--muted);font-size:13px;margin-bottom:10px}
+  .block{width:100%;text-align:left;border:1px solid var(--line);background:var(--free);border-radius:12px;padding:11px 12px;margin:0 0 10px;cursor:pointer;display:block}
+  .block:hover{border-color:var(--accent)}
+  .block .time{font-weight:800;font-size:15px}
+  .block .group{font-size:14px;margin-top:2px}
+  .block .meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}
+  .chip{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px}
+  .chip.math{background:var(--math);color:var(--math-ink)}
+  .chip.comm{background:var(--comm);color:var(--comm-ink)}
+  .seats-count{font-size:12px;color:var(--muted)}
+  .lunch{color:var(--muted);font-size:12.5px;text-align:center;padding:2px 0 10px}
+  /* Modal */
+  .overlay{display:none;position:fixed;inset:0;background:rgba(10,15,30,.55);z-index:20;align-items:flex-end;justify-content:center}
+  .overlay.open{display:flex}
+  .sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px}
+  @media (min-width:640px){.overlay{align-items:center}.sheet{border-radius:18px}}
+  .sheet h3{margin:0 0 2px;font-size:18px}
+  .sheet .sub{color:var(--muted);font-size:13.5px;margin-bottom:12px;text-transform:capitalize}
+  .seatgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0 14px}
+  .seat{border:1.5px dashed #aeb8cc;background:var(--free);border-radius:10px;padding:9px 4px;font-size:12px;cursor:pointer;text-align:center;line-height:1.3;min-height:58px}
+  .seat small{display:block;color:var(--muted);font-size:10.5px;overflow:hidden;text-overflow:ellipsis}
+  .seat.taken{border-style:solid;background:var(--taken);cursor:not-allowed;color:var(--muted)}
+  .seat.selected{border-style:solid;border-color:var(--selected);background:var(--selected);color:#fff}
+  .seat.selected small{color:#dbe4ff}
+  label{font-size:13.5px;font-weight:600;display:block;margin:10px 0 5px}
+  input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff}
+  .btn{width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;cursor:pointer;margin-top:14px}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:disabled{opacity:.45;cursor:default}
+  .btn-wa{background:var(--wa);color:#062b16;text-decoration:none;display:none;text-align:center}
+  .btn-wa.visible{display:block}
+  .btn-close{background:none;border:0;color:var(--muted);font-size:14px;cursor:pointer;width:100%;margin-top:10px;padding:8px}
+  .msg{font-size:14px;margin-top:12px;line-height:1.45}
+  .msg.error{color:var(--err)}
+  .msg.ok{color:#146c2e;font-weight:600}
+  .loading{color:var(--muted);font-size:14px;padding:8px 0}
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding:18px 10px 26px}
+</style>
+</head>
+<body>
+<header>
+  <h1>HORARIO VACACIONAL</h1>
+  <p>Matemática y Comunicación &middot; Martes, miércoles y jueves</p>
+  <p>Del 12 de enero al 25 de febrero de 2027</p>
+</header>
+
+<main>
+  <div id="configWarning" class="warn" role="alert"></div>
+
+  <div class="weekbar">
+    <button id="prevWeek" type="button">&larr; Semana anterior</button>
+    <div class="label" id="weekLabel"></div>
+    <button id="nextWeek" type="button">Semana siguiente &rarr;</button>
+  </div>
+
+  <div class="days" id="days"></div>
+</main>
+
+<footer>Toca un horario para ver los asientos y matricular.</footer>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <h3 id="modalTitle">Matrícula</h3>
+    <div class="sub" id="modalSub"></div>
+
+    <div class="loading" id="seatsLoading">Cargando asientos&hellip;</div>
+    <div class="seatgrid" id="seatGrid"></div>
+
+    <form id="enrollForm">
+      <label for="studentName">Nombre completo del alumno</label>
+      <input id="studentName" type="text" autocomplete="name" placeholder="Ej.: María Quispe Torres" required />
+
+      <label for="grade">Grado</label>
+      <select id="grade" required>
+        <option value="">— Elige el grado —</option>
+        <option>5.° primaria</option>
+        <option>6.° primaria</option>
+        <option>1.° secundaria</option>
+        <option>2.° secundaria</option>
+        <option>3.° secundaria</option>
+        <option>4.° secundaria</option>
+        <option>5.° secundaria</option>
+      </select>
+
+      <button class="btn btn-primary" id="enrollBtn" type="submit">Matricular</button>
+    </form>
+
+    <div class="msg" id="modalMsg"></div>
+    <a class="btn btn-wa" id="waBtn" href="#" target="_blank" rel="noopener">Enviar confirmación por WhatsApp</a>
+    <button class="btn-close" id="closeModal" type="button">Cerrar</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
